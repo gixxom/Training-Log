@@ -202,29 +202,6 @@
       cursor: pointer;
     }
 
-    .live-preview-box {
-      background: var(--header-bg);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .live-preview-label {
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--sub);
-    }
-
-    .live-preview-text {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--item-detail);
-    }
-
     button {
       width: 100%;
       height: 50px;
@@ -473,12 +450,6 @@
         </div>
       </div>
 
-      <!-- 입력 기록 미리보기 -->
-      <div class="live-preview-box" id="livePreviewBox">
-        <span class="live-preview-label">기록 미리보기</span>
-        <span class="live-preview-text" id="livePreviewText">-</span>
-      </div>
-
       <button type="submit" id="submitBtn">기록 추가하기</button>
       <button type="button" id="cancelBtn" class="btn-cancel" style="display: none;">수정 취소</button>
     </form>
@@ -520,7 +491,6 @@
   const recentLoadBox = document.getElementById('recentLoadBox');
   const recentDetailText = document.getElementById('recentDetailText');
   const btnLoadRecent = document.getElementById('btnLoadRecent');
-  const livePreviewText = document.getElementById('livePreviewText');
 
   const detailLabel = document.getElementById('detailLabel');
   const formTitle = document.getElementById('formTitle');
@@ -552,21 +522,6 @@
     const rVal = repsInput.value ? `${repsInput.value}회` : '';
     const sVal = setsInput.value ? `${setsInput.value}세트` : '';
     return [wVal, rVal, sVal].filter(Boolean).join(' ');
-  }
-
-  function updateLivePreview() {
-    const dateVal = dateInput.value || getTodayString();
-    const typeVal = workoutTypeSelect.value || '운동 미선택';
-    const detailVal = buildDetailString() || '운동량 미입력';
-    livePreviewText.textContent = `${dateVal} · ${typeVal} · ${detailVal}`;
-  }
-
-  function syncTodayDate() {
-    const todayStr = getTodayString();
-    if (editRowIndexInput.value === '' && dateInput.value !== todayStr) {
-      dateInput.value = todayStr;
-    }
-    updateLivePreview();
   }
 
   dateInput.value = getTodayString();
@@ -623,24 +578,10 @@
     }
   }
 
-  dateInput.addEventListener('input', updateLivePreview);
-  dateInput.addEventListener('change', updateLivePreview);
-  workoutTypeSelect.addEventListener('change', () => {
-    saveFormDraft();
-    updateLivePreview();
-  });
-  weightInput.addEventListener('input', () => {
-    saveFormDraft();
-    updateLivePreview();
-  });
-  repsInput.addEventListener('input', () => {
-    saveFormDraft();
-    updateLivePreview();
-  });
-  setsInput.addEventListener('input', () => {
-    saveFormDraft();
-    updateLivePreview();
-  });
+  workoutTypeSelect.addEventListener('change', saveFormDraft);
+  weightInput.addEventListener('input', saveFormDraft);
+  repsInput.addEventListener('input', saveFormDraft);
+  setsInput.addEventListener('input', saveFormDraft);
 
   function updateMonthDisplay() {
     const year = currentDate.getFullYear();
@@ -685,7 +626,6 @@
     }
 
     checkRecentRecord(selectedType);
-    updateLivePreview();
   }
 
   workoutTypeSelect.addEventListener('change', (e) => {
@@ -721,7 +661,6 @@
     if (sMatch) setsInput.value = sMatch[1];
 
     saveFormDraft();
-    updateLivePreview();
   });
 
   function cleanDateString(rawDate) {
@@ -881,7 +820,6 @@
 
     applyCategoryAndRecent(workoutTypeSelect.value);
     saveFormDraft();
-    updateLivePreview();
 
     formTitle.textContent = '✏️ 기록 수정하기';
     submitBtn.textContent = '수정 완료';
@@ -897,8 +835,6 @@
     formTitle.textContent = '✍️ 기록 작성하기';
     submitBtn.textContent = '기록 추가하기';
     cancelBtn.style.display = 'none';
-    dateInput.value = getTodayString();
-    updateLivePreview();
   }
 
   form.addEventListener('submit', async (e) => {
@@ -950,17 +886,13 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      syncTodayDate();
       loadRecords(false);
     }
   });
 
-  setInterval(syncTodayDate, 60000);
-
   updateMonthDisplay();
   loadCachedRecords();
   loadFormDraft();
-  updateLivePreview();
   loadRecords(true);
 </script>
 
