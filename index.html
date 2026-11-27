@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>운동 기록장</title>
 
   <!-- 아이폰 홈 화면 전용 앱 아이콘 -->
@@ -13,7 +13,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
   <style>
-    /* 라이트 모드 기본 컬러 */
     :root {
       --bg: #f4f6f8;
       --surface: #ffffff;
@@ -38,7 +37,6 @@
       --recent-text: #2b6cb0;
     }
 
-    /* 다크 모드 (요청하신 차계부 스타일 딥 네이비 팔레트 적용) */
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: #0f172a;
@@ -65,62 +63,315 @@
       }
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif; }
-    
-    /* 📱 상단바에 가리지 않도록 상단 여백을 44px로 넉넉하게 주어 아래로 살짝 내렸습니다 */
-    body { background-color: var(--bg); color: var(--ink); padding: 44px 12px 20px 12px; min-height: 100vh; -webkit-tap-highlight-color: transparent; transition: background 0.3s, color 0.3s; }
-    
-    .header-title { text-align: center; margin-bottom: 20px; color: var(--ink); }
-    .header-title h1 { font-size: 1.4rem; font-weight: 700; }
-    .app-layout { display: flex; flex-direction: column; gap: 16px; max-width: 480px; margin: 0 auto; }
-    .card { background: var(--surface); padding: 18px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.3); transition: background 0.3s; }
-    .card h2 { font-size: 1.1rem; color: var(--ink); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1.5px solid var(--line); }
-    .form-group { margin-bottom: 14px; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: var(--sub); }
-    input, select { width: 100%; height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 1rem; background-color: var(--input-bg); color: var(--ink); -webkit-appearance: none; }
-    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59,130,246,0.3); }
-    
-    /* 분리된 입력 칸 레이아웃 */
-    .input-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    .input-unit-wrapper { position: relative; }
-    .input-unit-wrapper input { padding-right: 36px; text-align: right; font-weight: 600; }
-    .input-unit { position: absolute; right: 8px; top: 14px; font-size: 0.85rem; color: var(--sub); pointer-events: none; font-weight: 600; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+    }
 
-    /* 최근 기록 불러오기 영역 */
-    .recent-load-box { display: none; background: var(--recent-bg); border: 1px solid var(--recent-border); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; align-items: center; justify-content: space-between; }
-    .recent-info { font-size: 0.8rem; color: var(--recent-text); font-weight: 600; }
-    .btn-load { width: auto; height: 32px; padding: 0 10px; font-size: 0.75rem; background-color: var(--accent); color: var(--accent-ink); margin-top: 0; border-radius: 6px; white-space: nowrap; border: none; cursor: pointer; }
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      padding: calc(env(safe-area-inset-top, 20px) + 28px) 12px calc(env(safe-area-inset-bottom, 12px) + 20px) 12px;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s, color 0.2s;
+    }
 
-    button { width: 100%; height: 50px; background-color: var(--accent); color: var(--accent-ink); border: none; border-radius: 8px; font-size: 1.05rem; font-weight: 700; cursor: pointer; margin-top: 6px; }
-    button:disabled { background-color: var(--line); cursor: not-allowed; }
-    .btn-cancel { background-color: var(--danger); margin-top: 8px; }
+    .header-title {
+      text-align: center;
+      margin-bottom: 20px;
+      color: var(--ink);
+    }
 
-    /* 월 이동 컨트롤 */
-    .month-picker-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: var(--month-box); padding: 8px 12px; border-radius: 8px; }
-    .month-picker-container button { width: auto; height: 32px; padding: 0 10px; font-size: 0.85rem; margin: 0; background-color: var(--line); color: var(--ink); border: none; border-radius: 6px; cursor: pointer; }
-    .month-display { font-size: 1rem; font-weight: 700; color: var(--month-text); }
+    .header-title h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
 
-    /* 날짜별 아코디언 그룹 */
-    .record-list-container { max-height: 480px; overflow-y: auto; padding-right: 2px; }
-    .date-group { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; overflow: hidden; background: var(--surface); }
-    .date-header { background: var(--header-bg); padding: 12px 14px; font-weight: 700; font-size: 0.95rem; color: var(--header-text); display: flex; justify-content: space-between; align-items: center; cursor: pointer; border-bottom: 1px solid transparent; }
-    .date-group.open .date-header { border-bottom-color: var(--line); }
-    .badge { background: var(--badge-bg); color: #fff; font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
-    
-    .date-body { display: none; padding: 10px; background: var(--surface); }
-    .date-group.open .date-body { display: block; }
-    
-    .workout-item { background: var(--item-bg); border: 1px solid var(--item-border); padding: 10px 12px; border-radius: 6px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
-    .workout-item:last-child { margin-bottom: 0; }
-    .workout-info { display: flex; flex-direction: column; gap: 2px; }
-    .workout-title { font-weight: 700; font-size: 0.95rem; color: var(--item-title); }
-    .workout-detail { font-size: 0.85rem; color: var(--item-detail); font-weight: 600; }
-    
-    .btn-group { display: flex; gap: 6px; align-items: center; }
-    .btn-sm { width: auto; height: 30px; padding: 0 8px; font-size: 0.75rem; font-weight: 600; border-radius: 6px; margin-top: 0; border: none; color: #fff; cursor: pointer; }
-    .btn-edit { background-color: #d97706; }
-    .btn-del { background-color: var(--danger); }
-    .status-msg { text-align: center; color: var(--sub); font-size: 0.85rem; padding: 24px 0; }
+    .app-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      padding: 18px;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      transition: background-color 0.2s;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      color: var(--ink);
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--line);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--sub);
+    }
+
+    input, select {
+      width: 100%;
+      height: 48px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 1rem;
+      background-color: var(--input-bg);
+      color: var(--ink);
+      -webkit-appearance: none;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .input-unit-wrapper {
+      position: relative;
+    }
+
+    .input-unit-wrapper input {
+      padding-right: 36px;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .input-unit {
+      position: absolute;
+      right: 8px;
+      top: 14px;
+      font-size: 0.85rem;
+      color: var(--sub);
+      pointer-events: none;
+      font-weight: 600;
+    }
+
+    .recent-load-box {
+      display: none;
+      background: var(--recent-bg);
+      border: 1px solid var(--recent-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .recent-info {
+      font-size: 0.8rem;
+      color: var(--recent-text);
+      font-weight: 600;
+    }
+
+    .btn-load {
+      width: auto;
+      height: 32px;
+      padding: 0 10px;
+      font-size: 0.75rem;
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      margin-top: 0;
+      border-radius: 6px;
+      white-space: nowrap;
+      border: none;
+      cursor: pointer;
+    }
+
+    button {
+      width: 100%;
+      height: 50px;
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      border: none;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      background-color: var(--line);
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
+
+    .btn-cancel {
+      background-color: var(--danger);
+      margin-top: 8px;
+    }
+
+    .month-picker-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      background: var(--month-box);
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+
+    .month-picker-container button {
+      width: auto;
+      height: 32px;
+      padding: 0 10px;
+      font-size: 0.85rem;
+      margin: 0;
+      background-color: var(--line);
+      color: var(--ink);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .month-display {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--month-text);
+    }
+
+    .record-list-container {
+      max-height: 480px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .date-group {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .date-header {
+      background: var(--header-bg);
+      padding: 12px 14px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--header-text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      border-bottom: 1px solid transparent;
+    }
+
+    .date-group.open .date-header {
+      border-bottom-color: var(--line);
+    }
+
+    .badge {
+      background: var(--badge-bg);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    .date-body {
+      display: none;
+      padding: 10px;
+      background: var(--surface);
+    }
+
+    .date-group.open .date-body {
+      display: block;
+    }
+
+    .workout-item {
+      background: var(--item-bg);
+      border: 1px solid var(--item-border);
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .workout-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .workout-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .workout-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--item-title);
+    }
+
+    .workout-detail {
+      font-size: 0.85rem;
+      color: var(--item-detail);
+      font-weight: 600;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .btn-sm {
+      width: auto;
+      height: 30px;
+      padding: 0 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 6px;
+      margin-top: 0;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .btn-edit {
+      background-color: #d97706;
+    }
+
+    .btn-del {
+      background-color: var(--danger);
+    }
+
+    .status-msg {
+      text-align: center;
+      color: var(--sub);
+      font-size: 0.85rem;
+      padding: 24px 0;
+    }
   </style>
 </head>
 <body>
@@ -139,7 +390,7 @@
         <label for="date">날짜</label>
         <input type="date" id="date" required>
       </div>
-      
+
       <div class="form-group">
         <label for="workoutType">운동 종류</label>
         <select id="workoutType" required>
@@ -151,6 +402,7 @@
           <option value="렛풀다운" data-category="pin">렛풀다운</option>
           <option value="레그 프레스" data-category="machine">레그 프레스</option>
           <option value="바벨로우" data-category="barbell">바벨로우</option>
+          <option value="바벨컬" data-category="barbell">바벨컬</option>
           <option value="벤트오버 레터럴 레이즈" data-category="dumbbell">벤트오버 레터럴 레이즈</option>
           <option value="벤치프레스" data-category="barbell">벤치프레스</option>
           <option value="사이드 레터럴 레이즈(사레레)" data-category="dumbbell">사이드 레터럴 레이즈(사레레)</option>
@@ -162,7 +414,7 @@
           <option value="오버헤드 익스텐션" data-category="dumbbell">오버헤드 익스텐션</option>
           <option value="원 암 덤벨로우" data-category="dumbbell">원 암 덤벨로우</option>
           <option value="인클라인 덤벨 벤치프레스" data-category="dumbbell">인클라인 덤벨 벤치프레스</option>
-          <option value="체스트 플라이" data-category="machine">체스트 플라이</option>
+          <option value="체스트 플라이" data-category="pin">체스트 플라이</option>
           <option value="케이블 암풀다운" data-category="pin">케이블 암풀다운</option>
           <option value="케이블 푸쉬다운" data-category="pin">케이블 푸쉬다운</option>
           <option value="턱걸이" data-category="bodyweight">턱걸이</option>
@@ -205,376 +457,4 @@
 
   <!-- 월별 목록 카드 -->
   <div class="card">
-    <h2>📋 월별 운동 일지 목록</h2>
-    
-    <div class="month-picker-container">
-      <button type="button" id="prevMonthBtn">◀ 이전달</button>
-      <span class="month-display" id="monthDisplay"></span>
-      <button type="button" id="nextMonthBtn">다음달 ▶</button>
-    </div>
-
-    <div class="record-list-container" id="workoutList">
-      <p class="status-msg">구글 시트에서 데이터를 불러오는 중...</p>
-    </div>
-  </div>
-</div>
-
-<script>
-  const GAS_URL = 'https://script.google.com/macros/s/AKfycbyTvkE9a03gHs5HRkTQQ1l3ZSndeMOfPMP5HjFuUXasJUmxox2V_xWIsBLzBtCOzD3A/exec';
-
-  const form = document.getElementById('workoutForm');
-  const workoutList = document.getElementById('workoutList');
-  const submitBtn = document.getElementById('submitBtn');
-  const cancelBtn = document.getElementById('cancelBtn');
-  const dateInput = document.getElementById('date');
-  const workoutTypeSelect = document.getElementById('workoutType');
-  
-  const weightInput = document.getElementById('weightInput');
-  const repsInput = document.getElementById('repsInput');
-  const setsInput = document.getElementById('setsInput');
-  const weightUnit = document.getElementById('weightUnit');
-  
-  const recentLoadBox = document.getElementById('recentLoadBox');
-  const recentDetailText = document.getElementById('recentDetailText');
-  const btnLoadRecent = document.getElementById('btnLoadRecent');
-
-  const detailLabel = document.getElementById('detailLabel');
-  const formTitle = document.getElementById('formTitle');
-  const editRowIndexInput = document.getElementById('editRowIndex');
-
-  const monthDisplay = document.getElementById('monthDisplay');
-  const prevMonthBtn = document.getElementById('prevMonthBtn');
-  const nextMonthBtn = document.getElementById('nextMonthBtn');
-
-  let currentRecords = [];
-  let currentDate = new Date();
-  let isSubmitting = false;
-  let tempRecentData = null;
-
-  function getTodayString() {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
-  dateInput.value = getTodayString();
-
-  function saveFormDraft() {
-    const draft = {
-      type: workoutTypeSelect.value,
-      weight: weightInput.value,
-      reps: repsInput.value,
-      sets: setsInput.value
-    };
-    localStorage.setItem('workout_form_draft', JSON.stringify(draft));
-  }
-
-  function loadFormDraft() {
-    const saved = localStorage.getItem('workout_form_draft');
-    if (saved) {
-      try {
-        const draft = JSON.parse(saved);
-        if (draft.type) {
-          workoutTypeSelect.value = draft.type;
-          workoutTypeSelect.dispatchEvent(new Event('change'));
-        }
-        if (draft.weight !== undefined) weightInput.value = draft.weight;
-        if (draft.reps !== undefined) repsInput.value = draft.reps;
-        if (draft.sets !== undefined) setsInput.value = draft.sets;
-      } catch (e) {
-        console.error('Draft load error:', e);
-      }
-    }
-  }
-
-  dateInput.addEventListener('input', saveFormDraft);
-  workoutTypeSelect.addEventListener('change', saveFormDraft);
-  weightInput.addEventListener('input', saveFormDraft);
-  repsInput.addEventListener('input', saveFormDraft);
-  setsInput.addEventListener('input', saveFormDraft);
-
-  function updateMonthDisplay() {
-    const year = currentDate.getFullYear();
-    const month = String(currentDate.getMonth() + 1).padStart(2, '0');
-    monthDisplay.textContent = `${year}년 ${month}월`;
-  }
-
-  prevMonthBtn.addEventListener('click', () => {
-    currentDate.setMonth(currentDate.getMonth() - 1);
-    updateMonthDisplay();
-    renderRecords();
-  });
-
-  nextMonthBtn.addEventListener('click', () => {
-    currentDate.setMonth(currentDate.getMonth() + 1);
-    updateMonthDisplay();
-    renderRecords();
-  });
-
-  workoutTypeSelect.addEventListener('change', (e) => {
-    const selectedType = e.target.value;
-    const selectedOption = e.target.options[e.target.selectedIndex];
-    const category = selectedOption ? selectedOption.getAttribute('data-category') : null;
-
-    if (category === 'dumbbell') {
-      detailLabel.textContent = '운동량 (한쪽 덤벨 무게)';
-      weightUnit.textContent = 'kg';
-    } else if (category === 'barbell') {
-      detailLabel.textContent = '운동량 (양쪽 원판합, 봉제외)';
-      weightUnit.textContent = 'kg';
-    } else if (category === 'machine') {
-      detailLabel.textContent = '운동량 (머신 무게)';
-      weightUnit.textContent = 'kg';
-    } else if (category === 'pin') {
-      detailLabel.textContent = '운동량 (핀 꽂는 번호)';
-      weightUnit.textContent = '핀';
-    } else if (category === 'cardio') {
-      detailLabel.textContent = '운동량 (강도/속도)';
-      weightUnit.textContent = '강도';
-    } else if (category === 'bodyweight') {
-      detailLabel.textContent = '운동량 (맨몸/자체)';
-      weightUnit.textContent = 'kg';
-    }
-
-    checkRecentRecord(selectedType);
-  });
-
-  function checkRecentRecord(workoutType) {
-    if (!workoutType || currentRecords.length === 0) {
-      recentLoadBox.style.display = 'none';
-      return;
-    }
-
-    const match = currentRecords.find(item => item.type === workoutType);
-    if (match && match.detail) {
-      tempRecentData = match.detail;
-      recentDetailText.textContent = match.detail;
-      recentLoadBox.style.display = 'flex';
-    } else {
-      recentLoadBox.style.display = 'none';
-      tempRecentData = null;
-    }
-  }
-
-  btnLoadRecent.addEventListener('click', () => {
-    if (!tempRecentData) return;
-
-    const wMatch = tempRecentData.match(/([\d.]+)\s*(kg|핀|강도)/);
-    const rMatch = tempRecentData.match(/(\d+)\s*회/);
-    const sMatch = tempRecentData.match(/(\d+)\s*세트/);
-
-    if (wMatch) weightInput.value = wMatch[1];
-    if (rMatch) repsInput.value = rMatch[1];
-    if (sMatch) setsInput.value = sMatch[1];
-
-    saveFormDraft();
-  });
-
-  function cleanDateString(rawDate) {
-    if (!rawDate) return '';
-    let str = rawDate.toString();
-    
-    if (str.includes('T')) {
-      const d = new Date(str);
-      if (!isNaN(d.getTime())) {
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-      }
-      str = str.split('T')[0];
-    }
-    return str.substring(0, 10);
-  }
-
-  async function loadRecords() {
-    try {
-      if (currentRecords.length === 0) {
-        workoutList.innerHTML = '<p class="status-msg">구글 시트에서 데이터를 불러오는 중...</p>';
-      }
-      const response = await fetch(GAS_URL);
-      currentRecords = await response.json();
-      renderRecords();
-
-      if (workoutTypeSelect.value) {
-        checkRecentRecord(workoutTypeSelect.value);
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      if (currentRecords.length === 0) {
-        workoutList.innerHTML = '<p class="status-msg" style="color: red;">데이터를 불러오는 데 실패했습니다.</p>';
-      }
-    }
-  }
-
-  function renderRecords() {
-    workoutList.innerHTML = '';
-
-    const currentYearMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
-
-    const filteredRecords = currentRecords.filter(item => {
-      const dateStr = cleanDateString(item.date);
-      return dateStr.startsWith(currentYearMonth);
-    });
-
-    if (filteredRecords.length === 0) {
-      workoutList.innerHTML = `<p class="status-msg">${currentDate.getMonth() + 1}월에 저장된 운동 기록이 없습니다.</p>`;
-      return;
-    }
-
-    const grouped = {};
-    filteredRecords.filter(item => item.date).forEach(item => {
-      const dateKey = cleanDateString(item.date);
-      if (!grouped[dateKey]) grouped[dateKey] = [];
-      grouped[dateKey].push(item);
-    });
-
-    const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
-
-    sortedDates.forEach(dateStr => {
-      const groupItems = grouped[dateStr];
-      const dateGroupEl = document.createElement('div');
-      dateGroupEl.className = 'date-group';
-
-      let itemsHtml = '';
-      groupItems.forEach(item => {
-        const workoutName = item.type || '운동 이름 없음';
-        
-        itemsHtml += `
-          <div class="workout-item">
-            <div class="workout-info">
-              <span class="workout-title">${workoutName}</span>
-              <span class="workout-detail">${item.detail}</span>
-            </div>
-            <div class="btn-group">
-              <button class="btn-sm btn-edit" onclick="startEdit(${item.rowIndex})">수정</button>
-              <button class="btn-sm btn-del" onclick="deleteRecord(${item.rowIndex})">삭제</button>
-            </div>
-          </div>
-        `;
-      });
-
-      dateGroupEl.innerHTML = `
-        <div class="date-header" onclick="toggleDateGroup(this)">
-          <span>📅 ${dateStr}</span>
-          <span class="badge">${groupItems.length}개 운동</span>
-        </div>
-        <div class="date-body">
-          ${itemsHtml}
-        </div>
-      `;
-
-      workoutList.appendChild(dateGroupEl);
-    });
-  }
-
-  function toggleDateGroup(headerEl) {
-    const parent = headerEl.parentElement;
-    parent.classList.toggle('open');
-  }
-
-  async function deleteRecord(rowIndex) {
-    if (!confirm('이 운동 기록을 삭제하시겠습니까?')) return;
-
-    try {
-      await fetch(`${GAS_URL}?action=delete&rowIndex=${rowIndex}`, { method: 'GET', mode: 'no-cors' });
-      alert('삭제되었습니다.');
-      setTimeout(loadRecords, 1200);
-    } catch (error) {
-      alert('삭제 중 오류가 발생했습니다.');
-    }
-  }
-
-  function startEdit(rowIndex) {
-    const item = currentRecords.find(r => r.rowIndex === rowIndex);
-    if (!item) return;
-
-    editRowIndexInput.value = rowIndex;
-    dateInput.value = cleanDateString(item.date);
-    workoutTypeSelect.value = item.type || '';
-    
-    if (item.detail) {
-      const wMatch = item.detail.match(/([\d.]+)\s*(kg|핀|강도)/);
-      const rMatch = item.detail.match(/(\d+)\s*회/);
-      const sMatch = item.detail.match(/(\d+)\s*세트/);
-
-      weightInput.value = wMatch ? wMatch[1] : '';
-      repsInput.value = rMatch ? rMatch[1] : '';
-      setsInput.value = sMatch ? sMatch[1] : '';
-    }
-
-    workoutTypeSelect.dispatchEvent(new Event('change'));
-    saveFormDraft();
-
-    formTitle.textContent = '✏️ 기록 수정하기';
-    submitBtn.textContent = '수정 완료';
-    cancelBtn.style.display = 'block';
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  cancelBtn.addEventListener('click', resetFormMode);
-
-  function resetFormMode() {
-    editRowIndexInput.value = '';
-    formTitle.textContent = '✍️ 기록 작성하기';
-    submitBtn.textContent = '기록 추가하기';
-    cancelBtn.style.display = 'none';
-  }
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-
-    if (isSubmitting) return;
-
-    isSubmitting = true;
-    submitBtn.disabled = true;
-
-    const isEdit = editRowIndexInput.value !== '';
-    submitBtn.textContent = isEdit ? '수정 중...' : '저장 중...';
-
-    const date = dateInput.value;
-    const type = workoutTypeSelect.value;
-    const rowIndex = editRowIndexInput.value;
-
-    const wVal = weightInput.value ? `${weightInput.value}${weightUnit.textContent}` : '';
-    const rVal = repsInput.value ? `${repsInput.value}회` : '';
-    const sVal = setsInput.value ? `${setsInput.value}세트` : '';
-    
-    const detail = [wVal, rVal, sVal].filter(Boolean).join(' ');
-
-    let sendUrl = isEdit 
-      ? `${GAS_URL}?action=edit&rowIndex=${rowIndex}&date=${encodeURIComponent(date)}&type=${encodeURIComponent(type)}&detail=${encodeURIComponent(detail)}`
-      : `${GAS_URL}?action=add&date=${encodeURIComponent(date)}&type=${encodeURIComponent(type)}&detail=${encodeURIComponent(detail)}`;
-
-    try {
-      await fetch(sendUrl, { method: 'GET', mode: 'no-cors' });
-      
-      resetFormMode();
-      saveFormDraft();
-      dateInput.value = getTodayString();
-      
-      setTimeout(loadRecords, 1200);
-    } catch (error) {
-      alert('저장 중 오류가 발생했습니다.');
-    } finally {
-      isSubmitting = false;
-      submitBtn.disabled = false;
-    }
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      loadRecords();
-    }
-  });
-
-  updateMonthDisplay();
-  loadFormDraft();
-  loadRecords();
-</script>
-
-</body>
-</html>
+    <h2>📋 월별 운동 일
